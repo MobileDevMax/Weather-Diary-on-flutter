@@ -1,0 +1,172 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(WeatherDiaryApp());
+
+class WeatherDiaryApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Weather Diary',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: WeatherDiaryPage(),
+    );
+  }
+}
+
+class WeatherEntry {
+  final DateTime date;
+  final String condition;
+  final double temperature;
+  final String notes;
+
+  WeatherEntry({
+    required this.date,
+    required this.condition,
+    required this.temperature,
+    required this.notes,
+  });
+}
+
+class WeatherDiaryPage extends StatefulWidget {
+  @override
+  _WeatherDiaryPageState createState() => _WeatherDiaryPageState();
+}
+
+class _WeatherDiaryPageState extends State<WeatherDiaryPage> {
+  List<WeatherEntry> entries = [];
+
+  final _dateController = TextEditingController();
+  final _temperatureController = TextEditingController();
+  final _conditionController = TextEditingController();
+  final _notesController = TextEditingController();
+
+  void _addWeatherEntry() {
+    _dateController.clear();
+    _temperatureController.clear();
+    _conditionController.clear();
+    _notesController.clear();
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('Add Weather Entry'),
+          content: SingleChildScrollView(
+            child: Column(
+              children: [
+                TextField(
+                  controller: _dateController,
+                  decoration: InputDecoration(
+                    labelText: 'Date (YYYY-MM-DD)',
+                  ),
+                  onTap: () async {
+                    FocusScope.of(context).requestFocus(FocusNode());
+                    DateTime? pickedDate = await showDatePicker(
+                      context: context,
+                      initialDate: DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (pickedDate != null) {
+                      _dateController.text =
+                          pickedDate.toIso8601String().split('T')[0];
+                    }
+                  },
+                ),
+                TextField(
+                  controller: _temperatureController,
+                  decoration: InputDecoration(
+                    labelText: 'Temperature (°C)',
+                  ),
+                  keyboardType: TextInputType.numberWithOptions(decimal: true),
+                ),
+                  TextField(
+                  controller: _conditionController,
+                  decoration: InputDecoration(
+                    labelText: 'Weather Condition',
+                  ),
+                ),
+                TextField(
+                  controller: _notesController,
+                  decoration: InputDecoration(
+                    labelText: 'Notes',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                // Save the new entry
+                setState(() {
+                  DateTime date = DateTime.parse(_dateController.text);
+                  double temperature =
+                      double.tryParse(_temperatureController.text) ?? 0.0;
+                  String condition = _conditionController.text;
+                  String notes = _notesController.text;
+
+                  entries.add(WeatherEntry(
+                    date: date,
+                    condition: condition,
+                    temperature: temperature,
+                    notes: notes,
+                  ));
+                });
+                Navigator.of(context).pop();
+              },
+              child: Text('Add'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _deleteEntry(int index) {
+    setState(() {
+      entries.removeAt(index);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Weather Diary'),
+      ),
+      body: entries.isEmpty
+          ? Center(child: Text('No entries yet. Tap + to add.'))
+          : ListView.builder(
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return Card(
+                  margin: EdgeInsets.all(8.0),
+                  child: ListTile(
+                    title: Text(
+                        '${entry.date.toLocal().toIso8601String().split('T')[0]} - ${entry.condition}'),
+                    subtitle: Text(
+                        'Temp: ${entry.temperature}°C\nNotes: ${entry.notes}'),
+                    trailing: IconButton(
+                      icon: Icon(Icons.delete),
+                      onPressed: () => _deleteEntry(index),
+                    ),
+                  ),
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addWeatherEntry,
+        child: Icon(Icons.add),
+        tooltip: 'Add Weather Entry',
+      ),
+    );
+  }
+}
